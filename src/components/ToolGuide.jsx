@@ -1,6 +1,7 @@
 import { HelpCircle, CheckCircle2, BookOpen, Calculator, ShieldCheck, Zap, ArrowRight, Lightbulb, ExternalLink, FileText, AlertTriangle, Briefcase, Link2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getGuideBySlug } from '../data/toolGuides.js'
+import { articles } from '../data/articles.js'
 
 export default function ToolGuide({ tool, category }) {
   if (!tool) return null
@@ -9,6 +10,7 @@ export default function ToolGuide({ tool, category }) {
   const guide = getGuideBySlug(tool.slug)
   if (!guide) return null
 
+  const matchingArticle = articles.find((a) => a.status === 'live' && a.relatedTool === tool.slug)
   const { overview, formula, explanation, example, metricsText, useCases, commonMistakes, faqs, sources, relatedLinks } = guide
 
   return (
@@ -212,7 +214,37 @@ export default function ToolGuide({ tool, category }) {
         </section>
       )}
 
-      {/* Section 10: Contextual Related Calculators & Guides */}
+      {/* Section 10: Matching In-Depth Editorial Guide */}
+      {matchingArticle && (
+        <section className="rounded-xl border border-saffron/30 bg-saffron-soft/15 p-5 space-y-2">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-saffron">
+            <BookOpen size={15} />
+            <span>In-Depth Editorial Guide</span>
+          </div>
+          <Link
+            to={`/articles/${matchingArticle.slug}`}
+            className="block font-display text-base font-bold text-ink hover:text-saffron transition-colors"
+          >
+            {matchingArticle.title} →
+          </Link>
+          <p className="text-xs text-ink-soft leading-relaxed">{matchingArticle.excerpt}</p>
+        </section>
+      )}
+
+      {/* Editorial Verification Attribution */}
+      <section className="rounded-xl border border-line bg-paper-raised p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-soft">
+        <div className="flex items-center gap-2">
+          <CheckCircle2 size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <span>
+            Formula &amp; methodology verified by <strong className="text-ink"><Link to="/about" className="hover:text-saffron underline">Manimaran Thangaraj</Link></strong> • Updated November 2026
+          </span>
+        </div>
+        <Link to="/about" className="text-saffron font-medium hover:underline">
+          Editorial Standards →
+        </Link>
+      </section>
+
+      {/* Section 11: Contextual Related Calculators & Guides */}
       {relatedLinks && relatedLinks.length > 0 && (
         <section className="space-y-4 rounded-xl border border-line bg-paper p-6">
           <div className="flex items-center gap-2 text-base font-bold font-display text-ink">

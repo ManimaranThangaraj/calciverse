@@ -126,13 +126,6 @@ export default function SEO({
         price: '0',
         priceCurrency: 'INR'
       },
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: '4.9',
-        ratingCount: '185',
-        bestRating: '5',
-        worstRating: '1'
-      },
       author: {
         '@type': 'Organization',
         name: SITE_NAME,

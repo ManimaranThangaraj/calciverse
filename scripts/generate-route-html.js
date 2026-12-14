@@ -72,7 +72,25 @@ function getArticleSEO(article) {
   }
 }
 
+function renderStaticHeaderHtml() {
+  return `
+    <header style="border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
+      <div style="max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;">
+        <a href="/" style="font-weight: 700; font-size: 18px; text-decoration: none; color: #0f172a;">Calciverse</a>
+        <nav aria-label="Main navigation" style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px;">
+          <a href="/">All Tools</a>
+          ${categories.map((c) => `<a href="/category/${c.slug}">${esc(c.name)}</a>`).join('')}
+          <a href="/articles">Articles</a>
+          <a href="/about">About</a>
+          <a href="/contact">Contact</a>
+        </nav>
+      </div>
+    </header>
+  `
+}
+
 function renderBodyHtml(path, seo, article = null) {
+  const headerHtml = renderStaticHeaderHtml()
   if (path.startsWith('/tool/')) {
     const slug = path.replace('/tool/', '')
     const tool = tools.find((t) => t.slug === slug) || { name: 'Tool', description: seo.description }
@@ -80,11 +98,13 @@ function renderBodyHtml(path, seo, article = null) {
     const relatedTools = tools
       .filter((t) => t.category === tool.category && t.slug !== slug && t.status === 'live')
       .slice(0, 6)
+    const matchingArticle = articles.find((a) => a.status === 'live' && a.relatedTool === slug)
     const categoryObj = categories.find((c) => c.slug === tool.category)
     const categoryName = categoryObj ? categoryObj.name : 'Tools'
 
     let content = `
-      <div class="mx-auto max-w-4xl px-5 py-8">
+      ${headerHtml}
+      <main class="mx-auto max-w-4xl px-5 py-8">
         <nav style="font-size: 14px; margin-bottom: 16px; color: #64748b;">
           <a href="/" style="color: #2563eb; text-decoration: none;">Home</a> / 
           <a href="/category/${esc(tool.category || 'finance')}" style="color: #2563eb; text-decoration: none;">${esc(categoryName)}</a> / 
@@ -94,18 +114,24 @@ function renderBodyHtml(path, seo, article = null) {
         <p>${esc(tool.description || seo.description)}</p>
     `
 
+    if (tool.category === 'finance') {
+      content += `<aside><p><strong>Educational Financial Disclaimer:</strong> This calculator provides mathematical estimates for educational and planning purposes only. Actual bank loan EMIs, interest rates, tax liabilities, or mutual fund returns may vary depending on institution processing fees, compounding schedules, or statutory updates.</p></aside>`
+    } else if (tool.category === 'health') {
+      content += `<aside><p><strong>Informational Medical Disclaimer:</strong> This health tool provides population-level physiological estimations based on standard clinical guidelines (such as WHO adult cutoffs and Mifflin-St Jeor formulas) and does not substitute professional medical diagnosis or advice.</p></aside>`
+    }
+
     if (guide) {
       if (guide.overview) {
-        content += `<section><h2>Overview</h2><p>${esc(guide.overview)}</p></section>`
+        content += `<section><h2>Understanding the ${esc(tool.name)}</h2><p>${esc(guide.overview)}</p></section>`
       }
       if (guide.formula) {
-        content += `<section><h2>Formula & Calculation Method</h2><p><code>${esc(guide.formula)}</code></p><p>${esc(guide.explanation || '')}</p></section>`
+        content += `<section><h2>Formula &amp; Calculation Methodology</h2><p><code>${esc(guide.formula)}</code></p><p>${esc(guide.explanation || '')}</p></section>`
       }
       if (guide.example) {
         content += `
           <section>
             <h2>${esc(guide.example.title || 'Worked Real-World Example')}</h2>
-            <p><strong>Inputs:</strong> ${esc(guide.example.inputs || '')}</p>
+            <p><strong>Sample Parameters:</strong> ${esc(guide.example.inputs || '')}</p>
             <ul>
               ${(guide.example.steps || []).map((step) => `<li>${esc(step)}</li>`).join('')}
             </ul>
@@ -116,9 +142,32 @@ function renderBodyHtml(path, seo, article = null) {
       if (guide.useCases && guide.useCases.length) {
         content += `
           <section>
-            <h2>Common Use Cases</h2>
+            <h2>Real-World Applications &amp; Use Cases</h2>
             <ul>
               ${guide.useCases.map((uc) => `<li>${esc(uc)}</li>`).join('')}
+            </ul>
+          </section>
+        `
+      }
+      if (guide.commonMistakes && guide.commonMistakes.length) {
+        content += `
+          <section>
+            <h2>Common Calculation Pitfalls to Avoid</h2>
+            <ul>
+              ${guide.commonMistakes.map((cm) => `<li>${esc(cm)}</li>`).join('')}
+            </ul>
+          </section>
+        `
+      }
+      if (guide.metricsText) {
+        content += `<section><h2>How to Interpret Your Results</h2><p>${esc(guide.metricsText)}</p></section>`
+      }
+      if (guide.sources && guide.sources.length) {
+        content += `
+          <section>
+            <h2>Authoritative Sources &amp; Regulatory References</h2>
+            <ul>
+              ${guide.sources.map((src) => `<li><a href="${esc(src.url)}" rel="noopener noreferrer">${esc(src.name)}</a></li>`).join('')}
             </ul>
           </section>
         `
@@ -142,10 +191,25 @@ function renderBodyHtml(path, seo, article = null) {
       }
     }
 
+    if (matchingArticle) {
+      content += `
+        <section>
+          <h2>In-Depth Editorial Guide</h2>
+          <p><a href="/articles/${matchingArticle.slug}">${esc(matchingArticle.title)}</a> — ${esc(matchingArticle.excerpt)}</p>
+        </section>
+      `
+    }
+
+    content += `
+      <section>
+        <p>Formula &amp; methodology verified by <a href="/about">Manimaran Thangaraj</a> • Updated November 2026 • <a href="/about">Editorial Standards</a></p>
+      </section>
+    `
+
     if (relatedTools.length) {
       content += `
         <section>
-          <h2>Related Calculators & Tools</h2>
+          <h2>Related Calculators &amp; Tools</h2>
           <ul>
             ${relatedTools
               .map(
@@ -161,7 +225,7 @@ function renderBodyHtml(path, seo, article = null) {
       `
     }
 
-    content += `</div>`
+    content += `</main>`
     return content + renderStaticFooterHtml()
   }
 
@@ -170,6 +234,7 @@ function renderBodyHtml(path, seo, article = null) {
     const nodes = parseArticleToNodes(article.content)
 
     let content = `
+      ${headerHtml}
       <article class="mx-auto max-w-3xl px-5 py-10 font-sans">
         <nav class="text-xs text-ink-soft/60">
           <a href="/">Home</a> / <a href="/articles">Articles</a> / <a href="/category/${esc(article.category)}">${esc(article.category)}</a> / <span class="text-ink font-medium">${esc(article.title)}</span>
@@ -232,13 +297,15 @@ function renderBodyHtml(path, seo, article = null) {
     const slug = path.replace('/category/', '')
     const category = categories.find((c) => c.slug === slug)
     const categoryTools = tools.filter((t) => t.category === slug && t.status === 'live')
+    const categoryArticles = articles.filter((a) => a.category === slug && a.status === 'live')
 
     let content = `
-      <div class="mx-auto max-w-4xl px-5 py-8">
-        <h1>${esc(category ? category.name : 'Category')} Calculators & Tools</h1>
+      ${headerHtml}
+      <main class="mx-auto max-w-4xl px-5 py-8">
+        <h1>${esc(category ? category.name : 'Category')} Calculators &amp; Guides</h1>
         <p>${esc(seo.description)}</p>
         <section>
-          <h2>Popular Tools in ${esc(category ? category.name : 'this category')}</h2>
+          <h2>Interactive ${esc(category ? category.name : 'Category')} Calculators &amp; Tools</h2>
           <ul>
             ${categoryTools
               .map(
@@ -251,14 +318,35 @@ function renderBodyHtml(path, seo, article = null) {
               .join('')}
           </ul>
         </section>
-      </div>
+        ${
+          categoryArticles.length
+            ? `
+        <section>
+          <h2>${esc(category ? category.name : 'Category')} Guides &amp; Articles</h2>
+          <ul>
+            ${categoryArticles
+              .map(
+                (a) => `
+              <li>
+                <a href="/articles/${a.slug}">${esc(a.title)}</a> - ${esc(a.excerpt)}
+              </li>
+            `
+              )
+              .join('')}
+          </ul>
+        </section>
+        `
+            : ''
+        }
+      </main>
     `
     return content + renderStaticFooterHtml()
   }
 
   if (path === '/articles') {
     let content = `
-      <div class="mx-auto max-w-4xl px-5 py-8">
+      ${headerHtml}
+      <main class="mx-auto max-w-4xl px-5 py-8">
         <h1>Calculators & Finance Articles</h1>
         <p>${esc(seo.description)}</p>
         <section>
@@ -276,14 +364,15 @@ function renderBodyHtml(path, seo, article = null) {
               .join('')}
           </ul>
         </section>
-      </div>
+      </main>
     `
     return content + renderStaticFooterHtml()
   }
 
   if (path === '/about') {
     let content = `
-      <div class="mx-auto max-w-4xl px-5 py-10">
+      ${headerHtml}
+      <main class="mx-auto max-w-4xl px-5 py-10">
         <h1>About Calciverse</h1>
         <p>${esc(seo.description)}</p>
         <section>
@@ -302,14 +391,15 @@ function renderBodyHtml(path, seo, article = null) {
           <h2>About the Developer</h2>
           <p>Calciverse is independently developed and maintained by <strong>Manimaran Thangaraj</strong>. For feedback, feature requests, or partnership inquiries, reach out through our <a href="/contact">Contact Page</a> or email <a href="mailto:calciverse.in@gmail.com">calciverse.in@gmail.com</a>.</p>
         </section>
-      </div>
+      </main>
     `
     return content + renderStaticFooterHtml()
   }
 
   if (path === '/contact') {
     let content = `
-      <div class="mx-auto max-w-4xl px-5 py-10">
+      ${headerHtml}
+      <main class="mx-auto max-w-4xl px-5 py-10">
         <h1>Contact Us</h1>
         <p>${esc(seo.description)}</p>
         <section>
@@ -318,14 +408,15 @@ function renderBodyHtml(path, seo, article = null) {
           <p>Direct Email: <a href="mailto:calciverse.in@gmail.com">calciverse.in@gmail.com</a></p>
           <p>Location: Operated & Managed from Tamil Nadu, India. Serving users globally.</p>
         </section>
-      </div>
+      </main>
     `
     return content + renderStaticFooterHtml()
   }
 
   if (path === '/privacy-policy') {
     let content = `
-      <div class="mx-auto max-w-4xl px-5 py-10">
+      ${headerHtml}
+      <main class="mx-auto max-w-4xl px-5 py-10">
         <h1>Privacy Policy</h1>
         <p>${esc(seo.description)}</p>
         <section>
@@ -358,14 +449,15 @@ function renderBodyHtml(path, seo, article = null) {
           <h2>6. CCPA & GDPR Compliance</h2>
           <p>We honor California Consumer Privacy Act (CCPA) rights and General Data Protection Regulation (GDPR) data protection rights. Every user is entitled to access, rectification, erasure, and data portability. Contact <a href="mailto:calciverse.in@gmail.com">calciverse.in@gmail.com</a> to exercise any rights.</p>
         </section>
-      </div>
+      </main>
     `
     return content + renderStaticFooterHtml()
   }
 
   if (path === '/terms') {
     let content = `
-      <div class="mx-auto max-w-4xl px-5 py-10">
+      ${headerHtml}
+      <main class="mx-auto max-w-4xl px-5 py-10">
         <h1>Terms of Use</h1>
         <p>${esc(seo.description)}</p>
         <section>
@@ -382,14 +474,15 @@ function renderBodyHtml(path, seo, article = null) {
           <h2>3. Governing Law</h2>
           <p>These Terms shall be governed by and construed in accordance with the laws of India.</p>
         </section>
-      </div>
+      </main>
     `
     return content + renderStaticFooterHtml()
   }
 
   if (path === '/disclaimer') {
     let content = `
-      <div class="mx-auto max-w-4xl px-5 py-10">
+      ${headerHtml}
+      <main class="mx-auto max-w-4xl px-5 py-10">
         <h1>Accuracy & Legal Disclaimer</h1>
         <p>${esc(seo.description)}</p>
         <section>
@@ -404,7 +497,7 @@ function renderBodyHtml(path, seo, article = null) {
           <h2>2. Health & Fitness Calculators</h2>
           <p>Health tools use standard physiological formulas and do not account for individual medical histories or clinical conditions.</p>
         </section>
-      </div>
+      </main>
     `
     return content + renderStaticFooterHtml()
   }
@@ -421,7 +514,8 @@ function renderBodyHtml(path, seo, article = null) {
     const featuredArticles = articles.filter((a) => a.status === 'live').slice(0, 10)
 
     let content = `
-      <div class="mx-auto max-w-6xl px-5 py-8">
+      ${headerHtml}
+      <main class="mx-auto max-w-6xl px-5 py-8">
         <section class="py-4">
           <h1>One tool for the number you need right now.</h1>
           <p>No sign-up, no clutter. Free calculators, converters and generators for money, marks, health and code — plus articles that explain the math behind the numbers.</p>
@@ -479,7 +573,7 @@ function renderBodyHtml(path, seo, article = null) {
           <p>Every calculation runs 100% locally inside your web browser memory using modern JavaScript. Financial numbers, loan details, or personal metrics are never transmitted to Calciverse servers or stored online.</p>
           <p>Financial formulas align strictly with Reserve Bank of India (RBI) reducing-balance loan models, commercial banking algorithms, and official Income Tax Department slabs (FY 2026-27). Health calculators adhere to World Health Organization (WHO) and CDC standards.</p>
         </section>
-      </div>
+      </main>
     `
     return content + renderStaticFooterHtml()
   }
@@ -673,13 +767,6 @@ function createHtml(template, {
         '@type': 'Offer',
         price: '0',
         priceCurrency: 'INR'
-      },
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: '4.9',
-        ratingCount: '142',
-        bestRating: '5',
-        worstRating: '1'
       },
       author: {
         '@type': 'Organization',
